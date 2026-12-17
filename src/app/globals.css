@@ -1,0 +1,135 @@
+@import "tailwindcss";
+
+@theme {
+  --color-acid: #B7F529;
+  --color-charcoal: #111311;
+  --color-purple: #6425E8;
+  --color-district: #292D29;
+  --color-offwhite: #F1F0E8;
+  --color-steel: #858B83;
+  --font-sans: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --nrx-acid: #B7F529;
+  --nrx-charcoal: #111311;
+  --nrx-purple: #6425E8;
+  --nrx-district: #292D29;
+  --nrx-offwhite: #F1F0E8;
+  --nrx-steel: #858B83;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: #111311;
+  color: #F1F0E8;
+  font-family: var(--font-sora), sans-serif;
+  scroll-behavior: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: #111311;
+  color: #F1F0E8;
+  overflow-x: hidden;
+  selection-background-color: #B7F529;
+}
+
+::selection {
+  background-color: #B7F529;
+  color: #111311;
+}
+
+/* Custom architectural scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #111311;
+}
+::-webkit-scrollbar-thumb {
+  background: #292D29;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B7F529;
+}
+
+/* Architectural Grid & Carbon Surface Patterns */
+.bg-architectural-grid {
+  background-size: 64px 64px;
+  background-image:
+    linear-gradient(to right, rgba(241, 240, 232, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(241, 240, 232, 0.035) 1px, transparent 1px);
+}
+
+.bg-micro-grid {
+  background-size: 16px 16px;
+  background-image:
+    linear-gradient(to right, rgba(183, 245, 41, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(183, 245, 41, 0.04) 1px, transparent 1px);
+}
+
+.bg-carbon-weave {
+  background-color: #111311;
+  background-image:
+    radial-gradient(rgba(41, 45, 41, 0.55) 1px, transparent 0),
+    radial-gradient(rgba(41, 45, 41, 0.35) 1px, #111311 0);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+}
+
+.bg-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(241, 240, 232, 0.018) 3px,
+    transparent 4px
+  );
+}
+
+/* Signature NRX Diagonal Clip Geometries (inspired by Brand PDF Pages 1, 9, 10) */
+.clip-diagonal-card {
+  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+}
+
+.clip-diagonal-tr {
+  clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 0 100%);
+}
+
+.clip-diagonal-btn {
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+}
+
+.clip-slash-right {
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0% 100%);
+}
+
+/* Technical Hairline Borders */
+.border-district {
+  border-color: rgba(133, 139, 131, 0.18);
+}
+
+/* Controlled Brand Illumination (No cheap neon blur spam) */
+.glow-acid-line {
+  box-shadow: 0 0 24px rgba(183, 245, 41, 0.32);
+}
+
+.glow-purple-atmosphere {
+  box-shadow: 0 0 80px rgba(100, 37, 232, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
