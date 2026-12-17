@@ -1,57 +1,56 @@
 # NRX.DISTRICT — PLAY BEYOND THE GRID.
 
-Pre-launch digital experience for **NRX.DISTRICT**, a **6,250 sq. ft.** premium urban gaming, esports, creator, and lifestyle destination at **Central Plaza, Somajiguda, Hyderabad, Telangana, India**.
-
-- **Master Identity:** `NRX.DISTRICT`
-- **Operational Layer:** `POWERED BY NOLAG`
-- **Originating Brand:** `BY NRX`
-- **Official Beverage Partner:** `MONSTER ENERGY`
-- **Official Internet Partner:** `ACTIFIBER`
+Pre-launch digital experience and **Founding Access Registration System** for **NRX.DISTRICT**, a **6,250 sq. ft.** premium urban gaming, esports, creator, and lifestyle destination at **Central Plaza, Somajiguda, Hyderabad, Telangana, India**.
 
 ---
 
-## Brand Token Discipline
+## Founding Access Architecture (Supabase + Vercel)
 
-All surfaces, accents, and typography strictly implement the official **NRX.DISTRICT Brand Guidelines & Visual Identity**:
+### 1. Database Schema & Migrations
+The reproducible PostgreSQL schema lives in [`supabase/migrations/20261217000001_founding_access_registrations.sql`](./supabase/migrations/20261217000001_founding_access_registrations.sql) and creates:
+- **`public.founding_access_registrations`** — Stores validated registrations with concurrency-safe `NRX-FA-00001` sequence numbers (`public.founding_access_reg_seq`), normalized email & canonical E.164 phone uniqueness constraints, multi-select `preferred_experiences text[]` constraint checks, status lifecycle (`new`, `contacted`, `verified`, `converted`, `rejected`), B-tree & GIN indexes, and automatic `updated_at` trigger.
+- **`public.admin_users`** — Maps authorized Supabase Auth user UUIDs (`auth.users.id`) to administrator privileges evaluated by `public.is_founding_admin()`.
+- **`public.registration_rate_limits`** — Serverless-safe rate-limit counter evaluated via `public.check_registration_rate_limit(...)`.
+- **Row Level Security (RLS)** — Enabled on all tables. Anonymous access (`anon`) is completely revoked; public submissions enter exclusively through the validated server-side `POST /api/access` route handler.
 
-| Token | HEX | Role |
-|---|---|---|
-| Acid Green | `#B7F529` | Primary highlights, CTAs, signage, directional beams |
-| Charcoal Black | `#111311` | Primary background |
-| Cyber Purple | `#6425E8` | Controlled atmospheric lighting & accents |
-| District Grey | `#292D29` | Secondary surfaces & hairline borders |
-| Off White | `#F1F0E8` | Primary typography & logo contrast |
-| Steel Grey | `#858B83` | Supporting telemetry & secondary copy |
+### 2. Required Environment Variables
+See [`.env.example`](./.env.example):
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`) — Public client key used for Supabase Auth admin login
+- `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`) — Server-only secret key (never exposed to browser code)
+- Optional Email Notifications (Resend HTTPS API in [`src/lib/notifications.ts`](./src/lib/notifications.ts)):
+  - `RESEND_API_KEY`
+  - `NOTIFICATION_FROM_EMAIL`
+  - `ADMIN_NOTIFICATION_EMAIL`
 
-Typography uses **Sora** (`ExtraBold` / `Bold` uppercase headlines, `SemiBold` / `Medium` subheads, `Regular` body).
+### 3. Setting Up an Administrator Account (`/admin/founding-access`)
+1. In **Supabase Dashboard → Authentication → Users**, click **Add user → Create new user** with your admin email and strong password (enable **Auto Confirm User**).
+2. Grant administrator authorization using **either** method below in **Supabase Dashboard → SQL Editor**:
+   ```sql
+   -- Option A: Insert into public.admin_users allowlist
+   INSERT INTO public.admin_users (user_id, email)
+   SELECT id, email FROM auth.users WHERE email = 'your-admin@nrxdistrict.com'
+   ON CONFLICT (user_id) DO NOTHING;
+
+   -- Option B: Or tag app_metadata.role = 'admin'
+   UPDATE auth.users
+   SET raw_app_meta_data = COALESCE(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+   WHERE email = 'your-admin@nrxdistrict.com';
+   ```
+3. Sign in at `/admin/founding-access`.
 
 ---
 
-## Site Architecture (8 Multi-Page Routes + API)
-
-1. **`/` — HOME / THE DISTRICT:** 5-scene `ENTER THE DISTRICT` cinematic intro (WebGL shader, laser-traced official NRX symbol emergence, opt-in Web Audio synth, skip & replay controls), interactive 3D extruded NRX monolith hero, animated venue counters (`6,250 SQ. FT.`, `07 PS5`, `05 STREAMER CABINS`, `05 SLEEPING PODS`), directional signage wayfinding console, partner showcase, and 3D Membership Pass CTA.
-2. **`/experiences` — EXPERIENCES (`ONE DISTRICT. INFINITE EXPERIENCES.`):** Dedicated full-bleed architectural chapters for NRX PC District, Console District (7 PS5s), Sim Racing, District Social, District Café (featuring Monster Energy), and Reception & Merchandise.
-3. **`/the-setup` — THE SETUP (`ENGINEERED FOR THE GAME.`):** Animated SVG systems topology and interactive 6-module hardware diagnostic console with honest pre-launch hardware slots ready for specification disclosure.
-4. **`/streamer-district` — STREAMER DISTRICT (`YOUR STAGE. YOUR AUDIENCE. YOUR DISTRICT.`):** Interactive 5-cabin studio explorer (`CABIN 01` – `CABIN 05`) with privacy and studio lighting positioning.
-5. **`/lifestyle` — DISTRICT LIFESTYLE (`GAME HARD. RESET. REPEAT.`):** Five dedicated recovery sleeping pods, District Social atrium, and a sober, physically separated designated smoking area specification.
-6. **`/partners` — THE PARTNERS (`POWERED BY THE RIGHT ENERGY.`):** Monster Energy, Actifiber, Powered by NOLAG, and By NRX brand hierarchy showcase.
-7. **`/story` — OUR STORY (`BUILT FOR PLAYERS. DRIVEN BY COMPETITION. CONNECTED BY CULTURE.`):** Exact Vision, Mission, Promise, 7 personality traits, streetwear/membership identity, and Somajiguda address monument.
-8. **`/access` — EARLY ACCESS (`THE DISTRICT IS COMING.`):** Interactive Founding Registration Terminal paired with a live cursor-reactive 3D Membership Card preview and backed by `POST /api/access` persisting registrations to `data/early-access-registrations.json`.
-
----
-
-## Running Locally
+## Local Development & Production Build
 
 ```bash
 npm install
 npm run dev
 ```
 
-Production build & start:
+Production build:
 
 ```bash
 npm run build
 npm run start
 ```
-"# NRX-DISTRICT" 
-"# NRX-DISTRICT" 

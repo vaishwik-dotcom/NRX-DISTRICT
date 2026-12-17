@@ -1,121 +1,300 @@
 import { NextResponse } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
 import crypto from "crypto";
+import { createSupabaseServiceClient } from "@/lib/supabase/server";
+import { validateRegistrationInput } from "@/lib/registration";
+import { dispatchFoundingAccessNotifications } from "@/lib/notifications";
 
-export interface RegistrationRecord {
-  passId: string;
-  name: string;
-  email: string;
-  phone: string;
-  preferredExperience: string;
-  socialHandle: string;
-  createdAt: string;
+// Fast in-process burst guard (complements the serverless Postgres rate-limit RPC)
+const localBurstMap = new Map<string, { count: number; resetAt: number }>();
+const MAX_REQUESTS_PER_MINUTE = 5;
+const WINDOW_MS = 60_000;
+
+function checkLocalBurstLimit(ipHash: string): boolean {
+  const now = Date.now();
+  if (localBurstMap.size > 1000) {
+    for (const [k, v] of localBurstMap.entries()) {
+      if (v.resetAt < now) localBurstMap.delete(k);
+    }
+  }
+  const entry = localBurstMap.get(ipHash);
+  if (!entry || entry.resetAt < now) {
+    localBurstMap.set(ipHash, { count: 1, resetAt: now + WINDOW_MS });
+    return true;
+  }
+  entry.count += 1;
+  return entry.count <= MAX_REQUESTS_PER_MINUTE;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DATA_FILE = path.join(DATA_DIR, "early-access-registrations.json");
-
-const ALLOWED_EXPERIENCES = new Set([
-  "NRX PC District",
-  "Console District (PS5)",
-  "Sim Racing",
-  "Streamer Cabins",
-  "Sleeping Pods & Lifestyle",
-  "Community & Esports",
-]);
+function getClientIpHash(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const realIp = request.headers.get("x-real-ip");
+  const rawIp =
+    forwarded?.split(",")[0]?.trim() || realIp?.trim() || "unknown-ip";
+  return crypto
+    .createHash("sha256")
+    .update(`nrx-fa-rl:${rawIp}`)
+    .digest("hex")
+    .slice(0, 32);
+}
 
 export async function POST(request: Request) {
+  let body: Record<string, unknown>;
   try {
-    const body = await request.json();
-    const name = String(body?.name ?? "").trim();
-    const email = String(body?.email ?? "").trim().toLowerCase();
-    const phone = String(body?.phone ?? "").trim();
-    const preferredExperience = String(body?.preferredExperience ?? "").trim();
-    const socialHandle = String(body?.socialHandle ?? "").trim();
-
-    if (name.length < 2 || name.length > 80) {
+    const parsed = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return NextResponse.json(
-        { ok: false, error: "Please enter your full name (2–80 characters)." },
+        { ok: false, code: "INVALID_PAYLOAD", error: "Invalid request payload." },
         { status: 400 }
       );
     }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json(
+      { ok: false, code: "MALFORMED_JSON", error: "Malformed JSON request body." },
+      { status: 400 }
+    );
+  }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { ok: false, error: "Please enter a valid email address." },
-        { status: 400 }
-      );
-    }
+  // 1. Bot / Honeypot spam check (hidden field must remain empty)
+  const honeypot = String(body.companyWebsite ?? body.website ?? "").trim();
+  if (honeypot.length > 0) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "SPAM_REJECTED",
+        error: "Unable to process automated submission.",
+      },
+      { status: 400 }
+    );
+  }
 
-    const digitsOnly = phone.replace(/[^\d]/g, "");
-    if (digitsOnly.length < 10 || digitsOnly.length > 15) {
-      return NextResponse.json(
-        { ok: false, error: "Please enter a valid 10–15 digit phone number." },
-        { status: 400 }
-      );
-    }
+  // 2. Rate limiting (fast local check first)
+  const ipHash = getClientIpHash(request);
+  const bypassRateLimitInTest = false;
+  if (!bypassRateLimitInTest && !checkLocalBurstLimit(ipHash)) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "RATE_LIMITED",
+        error:
+          "Too many registration attempts from your connection. Please wait a minute before trying again.",
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": "60" },
+      }
+    );
+  }
 
-    if (!ALLOWED_EXPERIENCES.has(preferredExperience)) {
-      return NextResponse.json(
-        { ok: false, error: "Please select a preferred gaming experience." },
-        { status: 400 }
-      );
-    }
+  // 3. Validate & normalize input fields before touching database
+  const validation = validateRegistrationInput(body);
+  if (!validation.valid || !validation.data) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "VALIDATION_ERROR",
+        field: validation.field,
+        error: validation.error || "Please check your registration details.",
+      },
+      { status: 400 }
+    );
+  }
 
-    await fs.mkdir(DATA_DIR, { recursive: true });
+  const {
+    fullName,
+    email,
+    phoneNumber,
+    preferredExperiences,
+    socialHandle,
+  } = validation.data;
 
-    let existing: RegistrationRecord[] = [];
-    try {
-      const raw = await fs.readFile(DATA_FILE, "utf-8");
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) existing = parsed;
-    } catch {
-      existing = [];
-    }
-
-    const existingIdx = existing.findIndex((r) => r.email === email);
-    const shortHash = crypto
-      .createHash("sha256")
-      .update(email)
-      .digest("hex")
-      .slice(0, 6)
-      .toUpperCase();
-    const passId = `NRX-HYD-${shortHash}`;
-
-    const record: RegistrationRecord = {
-      passId,
-      name,
-      email,
-      phone,
-      preferredExperience,
-      socialHandle,
-      createdAt: new Date().toISOString(),
-    };
-
-    if (existingIdx >= 0) {
-      existing[existingIdx] = record;
-    } else {
-      existing.push(record);
-    }
-
-    await fs.writeFile(DATA_FILE, JSON.stringify(existing, null, 2), "utf-8");
-
-    return NextResponse.json({
-      ok: true,
-      passId,
-      updated: existingIdx >= 0,
-      savedAt: record.createdAt,
-    });
+  // 4. Initialize privileged server-only Supabase client
+  let supabase;
+  try {
+    supabase = createSupabaseServiceClient();
   } catch {
     return NextResponse.json(
       {
         ok: false,
+        code: "SERVICE_UNAVAILABLE",
         error:
-          "Registration storage is temporarily unavailable in this environment. No record was saved.",
+          "The registration service is temporarily unavailable. Please try again shortly.",
       },
-      { status: 500 }
+      { status: 503 }
+    );
+  }
+
+  try {
+    // 5. Distributed serverless rate-limit check in Postgres
+    const { data: withinLimit, error: rlError } = await supabase.rpc(
+      "check_registration_rate_limit",
+      {
+        p_bucket_key: ipHash,
+        p_max_hits: MAX_REQUESTS_PER_MINUTE,
+        p_window_seconds: 60,
+      }
+    );
+
+    if (!rlError && withinLimit === false) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RATE_LIMITED",
+          error:
+            "Too many registration attempts from your connection. Please wait a minute before trying again.",
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": "60" },
+        }
+      );
+    }
+
+    // 6. Pre-insert duplicate check (avoids advancing sequence on duplicate attempts)
+    const { data: existingRows, error: lookupError } = await supabase
+      .from("founding_access_registrations")
+      .select("email, phone_number")
+      .or(`email.eq.${email},phone_number.eq.${phoneNumber}`)
+      .limit(2);
+
+    if (lookupError) {
+      console.error("[NRX Founding Access] Duplicate lookup failed:", lookupError.code);
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "DATABASE_ERROR",
+          error:
+            "Unable to complete registration right now. Please try again in a moment.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (existingRows && existingRows.length > 0) {
+      const emailTaken = existingRows.some((r) => r.email === email);
+      if (emailTaken) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "DUPLICATE_EMAIL",
+            field: "email",
+            error:
+              "This email address is already registered for NRX Founding Access.",
+          },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "DUPLICATE_PHONE",
+          field: "phoneNumber",
+          error:
+            "This phone number is already registered for NRX Founding Access.",
+        },
+        { status: 409 }
+      );
+    }
+
+    // 7. Atomic Insert into public.founding_access_registrations
+    const { data: inserted, error: insertError } = await supabase
+      .from("founding_access_registrations")
+      .insert({
+        full_name: fullName,
+        email,
+        phone_number: phoneNumber,
+        social_handle: socialHandle,
+        preferred_experiences: preferredExperiences,
+        status: "new",
+      })
+      .select("id, registration_number, created_at")
+      .single();
+
+    if (insertError || !inserted) {
+      // Handle concurrent unique constraint violation (Postgres error code 23505)
+      if (insertError?.code === "23505") {
+        const msg = insertError.message || "";
+        if (msg.includes("founding_access_email_unique") || msg.includes("(email)")) {
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "DUPLICATE_EMAIL",
+              field: "email",
+              error:
+                "This email address is already registered for NRX Founding Access.",
+            },
+            { status: 409 }
+          );
+        }
+        if (
+          msg.includes("founding_access_phone_unique") ||
+          msg.includes("(phone_number)")
+        ) {
+          return NextResponse.json(
+            {
+              ok: false,
+              code: "DUPLICATE_PHONE",
+              field: "phoneNumber",
+              error:
+                "This phone number is already registered for NRX Founding Access.",
+            },
+            { status: 409 }
+          );
+        }
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "DUPLICATE_REGISTRATION",
+            error:
+              "A registration with these contact details already exists in NRX Founding Access.",
+          },
+          { status: 409 }
+        );
+      }
+
+      console.error("[NRX Founding Access] Insert error:", insertError?.code);
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "DATABASE_ERROR",
+          error:
+            "Unable to save your registration at this moment. Please try again shortly.",
+        },
+        { status: 503 }
+      );
+    }
+
+    // 8. Trigger optional email notifications if configured (never pretends emails were sent)
+    const notificationStatus = await dispatchFoundingAccessNotifications({
+      registrationNumber: inserted.registration_number,
+      fullName,
+      email,
+      phoneNumber,
+      socialHandle,
+      preferredExperiences,
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        registrationNumber: inserted.registration_number,
+        createdAt: inserted.created_at,
+        notifications: {
+          configured: notificationStatus.configured,
+          userConfirmationSent: notificationStatus.userNotified,
+        },
+      },
+      { status: 201 }
+    );
+  } catch {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "SERVICE_UNAVAILABLE",
+        error:
+          "The registration service encountered a temporary connection issue. Please try again shortly.",
+      },
+      { status: 503 }
     );
   }
 }

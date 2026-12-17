@@ -11,14 +11,17 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 export function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [replayCounter, setReplayCounter] = useState(0);
+  const isAdminRoute = pathname?.startsWith("/admin");
 
   return (
     <SmoothScrollProvider>
       <CustomCursor />
-      <CinematicIntro
-        key={replayCounter}
-        forceReplay={replayCounter > 0}
-      />
+      {!isAdminRoute && (
+        <CinematicIntro
+          key={replayCounter}
+          forceReplay={replayCounter > 0}
+        />
+      )}
       <SiteHeader onReplayIntro={() => setReplayCounter((c) => c + 1)} />
       <motion.main
         key={pathname}

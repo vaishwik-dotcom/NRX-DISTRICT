@@ -122,7 +122,7 @@ export function MembershipCard3D({
                 Enter the District.
               </div>
             </div>
-            <div className="text-[8.5px] font-bold uppercase tracking-[0.2em] text-[#858B83]">
+            <div className="whitespace-nowrap text-[8.5px] font-bold uppercase tracking-[0.18em] text-[#858B83]">
               HYD · 6,250 SQ.FT
             </div>
           </div>

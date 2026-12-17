@@ -90,7 +90,7 @@ export function SiteHeader({
           {/* Desktop Numbered District Navigation */}
           <nav
             aria-label="Primary District Navigation"
-            className="hidden xl:flex items-center gap-0.5 whitespace-nowrap"
+            className="hidden 2xl:flex items-center gap-0.5 whitespace-nowrap"
           >
             {DISTRICT_ROUTES.slice(0, 7).map((item) => {
               const active = pathname === item.href;
@@ -185,6 +185,7 @@ export function SiteHeader({
       </header>
 
       {/* Distinctive Floating District Navigation Indicator (HUD) */}
+      {!pathname?.startsWith("/admin") && (
       <aside
         aria-label="Current District Indicator"
         className="fixed bottom-5 right-5 z-[90] hidden md:flex items-center gap-3 border border-[#292D29] bg-[#111311]/92 px-4 py-2.5 backdrop-blur-md shadow-2xl"
@@ -203,6 +204,7 @@ export function SiteHeader({
           NEXT: {nextDistrict.index} →
         </Link>
       </aside>
+      )}
 
       {/* Full-Screen Architectural District Command Overlay */}
       <AnimatePresence>
