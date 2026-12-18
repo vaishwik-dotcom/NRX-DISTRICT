@@ -2,12 +2,20 @@ import type { Metadata, Viewport } from "next";
 import { Sora } from "next/font/google";
 import "./globals.css";
 import { ClientShell } from "@/components/layout/ClientShell";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { AnalyticsProvider } from "@/components/seo/AnalyticsProvider";
+import {
+  SITE_URL,
+  buildGlobalGraphJsonLd,
+  getRouteMetadata,
+} from "@/lib/seo";
 
 const sora = Sora({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sora",
   display: "swap",
+  adjustFontFallback: true,
 });
 
 export const viewport: Viewport = {
@@ -16,52 +24,23 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const baseMeta = getRouteMetadata("/");
+const gscToken = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim();
+const bingToken = process.env.NEXT_PUBLIC_BING_VERIFICATION?.trim();
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://nrxdistrict.com"),
+  ...baseMeta,
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "NRX.DISTRICT — PLAY BEYOND THE GRID. | Hyderabad Gaming Destination",
-    template: "%s | NRX.DISTRICT — Hyderabad",
+    default:
+      "NRX DISTRICT | Premium Gaming Cafe & Esports Lounge in Hyderabad",
+    template: "%s | NRX DISTRICT",
   },
-  description:
-    "NRX.DISTRICT is an upcoming 6,250 sq. ft. premium urban gaming, esports, creator and lifestyle destination at Central Plaza, Somajiguda, Hyderabad. Powered by NOLAG. By NRX.",
-  keywords: [
-    "NRX.DISTRICT",
-    "NRX District Hyderabad",
-    "Gaming Destination Hyderabad",
-    "Esports Somajiguda",
-    "Streamer Cabins Hyderabad",
-    "Sim Racing Hyderabad",
-    "PS5 Gaming Lounge Hyderabad",
-    "Powered by NOLAG",
-    "NRX",
-  ],
-  openGraph: {
-    title: "NRX.DISTRICT — PLAY BEYOND THE GRID.",
-    description:
-      "More Than A Café. A Gaming District. 6,250 sq. ft. at Central Plaza, Somajiguda, Hyderabad. High-end PCs, 7 PS5 consoles, Sim Racing, 5 Streamer Cabins, 5 Sleeping Pods.",
-    url: "https://nrxdistrict.com",
-    siteName: "NRX.DISTRICT",
-    locale: "en_IN",
-    type: "website",
-    images: [
-      {
-        url: "/images/zones/pc-district.jpg",
-        width: 1280,
-        height: 720,
-        alt: "NRX.DISTRICT — Play Beyond The Grid — Somajiguda, Hyderabad",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "NRX.DISTRICT — PLAY BEYOND THE GRID.",
-    description:
-      "6,250 sq. ft. premium urban gaming, esports and creator destination coming to Central Plaza, Somajiguda, Hyderabad.",
-    images: ["/images/zones/pc-district.jpg"],
-  },
-  robots: {
-    index: true,
-    follow: true,
+  applicationName: "NRX DISTRICT",
+  category: "Gaming & Esports Entertainment",
+  verification: {
+    ...(gscToken ? { google: gscToken } : {}),
+    ...(bingToken ? { other: { "msvalidate.01": bingToken } } : {}),
   },
 };
 
@@ -71,9 +50,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${sora.variable} dark`}>
-      <body className="bg-[#111311] text-[#F1F0E8] antialiased selection:bg-[#B7F529] selection:text-[#111311]">
+    <html lang="en-IN" className={`${sora.variable} dark`}>
+      <body
+        className={`${sora.className} bg-[#111311] text-[#F1F0E8] antialiased selection:bg-[#B7F529] selection:text-[#111311]`}
+      >
+        <JsonLd data={buildGlobalGraphJsonLd()} />
         <ClientShell>{children}</ClientShell>
+        <AnalyticsProvider />
       </body>
     </html>
   );

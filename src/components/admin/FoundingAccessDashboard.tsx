@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   PhoneCall,
   UserCheck,
+  Globe,
 } from "lucide-react";
 import {
   ALLOWED_GAMING_EXPERIENCES,
@@ -81,6 +82,50 @@ export function FoundingAccessDashboard({
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"registrations" | "seo">(
+    "registrations"
+  );
+  const [seoHealth, setSeoHealth] = useState<{
+    score: number;
+    canonicalOrigin: string;
+    summary: {
+      totalIndexablePages: number;
+      coreRoutes: number;
+      editorialArticles: number;
+      criticalIssues: number;
+      warnings: number;
+      schemaGraphValid: boolean;
+    };
+    endpoints: {
+      sitemapUrl: string;
+      robotsUrl: string;
+      llmsTxtUrl: string;
+    };
+    integrations: Record<string, boolean>;
+    keywordMapping: {
+      path: string;
+      primaryKeyword: string;
+      intent: string;
+      titleLength: number;
+      descriptionLength: number;
+    }[];
+  } | null>(null);
+  const [loadingSeo, setLoadingSeo] = useState(false);
+
+  const loadSeoHealth = async () => {
+    setActiveTab("seo");
+    if (seoHealth) return;
+    setLoadingSeo(true);
+    try {
+      const res = await fetch("/api/seo/health", { cache: "no-store" });
+      const data = await res.json();
+      if (res.ok && data) {
+        setSeoHealth(data);
+      }
+    } finally {
+      setLoadingSeo(false);
+    }
+  };
 
   // Overview KPI counts across all registrations
   const overviewStats = useMemo(() => {
@@ -347,6 +392,153 @@ export function FoundingAccessDashboard({
       </section>
 
       <div className="relative z-10 mx-auto max-w-[1440px] space-y-10 px-6 pt-10 sm:px-10 lg:px-12">
+        {/* Admin Workspace Switcher: Registrations vs SEO & Search Visibility */}
+        <div className="flex flex-wrap items-center gap-3 border-b border-[#292D29] pb-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab("registrations")}
+            className={cn(
+              "inline-flex items-center gap-2 border px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.18em] cursor-pointer",
+              activeTab === "registrations"
+                ? "border-[#B7F529] bg-[#B7F529] text-[#111311]"
+                : "border-[#292D29] bg-[#141714] text-[#F1F0E8] hover:border-[#B7F529]"
+            )}
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span>FOUNDING REGISTRATIONS ({records.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={loadSeoHealth}
+            className={cn(
+              "inline-flex items-center gap-2 border px-5 py-2.5 text-xs font-extrabold uppercase tracking-[0.18em] cursor-pointer",
+              activeTab === "seo"
+                ? "border-[#B7F529] bg-[#B7F529] text-[#111311]"
+                : "border-[#292D29] bg-[#141714] text-[#F1F0E8] hover:border-[#B7F529]"
+            )}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>SEO &amp; SEARCH VISIBILITY ENGINE</span>
+          </button>
+        </div>
+
+        {activeTab === "seo" && (
+          <section className="space-y-6">
+            {loadingSeo || !seoHealth ? (
+              <div className="border border-[#292D29] bg-[#141714] p-10 text-center font-mono text-xs uppercase tracking-[0.24em] text-[#858B83]">
+                AUDITING CANONICAL ROUTES, SCHEMA GRAPH &amp; SEARCH ENDPOINTS...
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="border border-[#292D29] bg-[#141714] p-5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#858B83]">
+                      TECHNICAL SEO HEALTH SCORE
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold text-[#B7F529]">
+                      {seoHealth.score} / 100
+                    </div>
+                  </div>
+                  <div className="border border-[#292D29] bg-[#141714] p-5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#858B83]">
+                      INDEXABLE CANONICAL URLS
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold text-[#F1F0E8]">
+                      {seoHealth.summary.totalIndexablePages}
+                    </div>
+                  </div>
+                  <div className="border border-[#292D29] bg-[#141714] p-5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#858B83]">
+                      JSON-LD ENTITY GRAPH
+                    </div>
+                    <div className="mt-2 text-xl font-extrabold uppercase text-[#B7F529]">
+                      {seoHealth.summary.schemaGraphValid ? "VALIDATED" : "CHECK"}
+                    </div>
+                  </div>
+                  <div className="border border-[#292D29] bg-[#141714] p-5">
+                    <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#858B83]">
+                      ORGANIC CONVERSIONS RECORDED
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold text-[#F1F0E8]">
+                      {records.length}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-3 font-mono text-xs">
+                  <a
+                    href="/sitemap.xml"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="border border-[#292D29] bg-[#141714] p-4 hover:border-[#B7F529]"
+                  >
+                    <div className="text-[10px] text-[#858B83]">XML SITEMAP</div>
+                    <div className="mt-1 font-bold text-[#B7F529]">
+                      {seoHealth.endpoints.sitemapUrl} →
+                    </div>
+                  </a>
+                  <a
+                    href="/robots.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="border border-[#292D29] bg-[#141714] p-4 hover:border-[#B7F529]"
+                  >
+                    <div className="text-[10px] text-[#858B83]">ROBOTS DIRECTIVES</div>
+                    <div className="mt-1 font-bold text-[#B7F529]">
+                      {seoHealth.endpoints.robotsUrl} →
+                    </div>
+                  </a>
+                  <a
+                    href="/llms.txt"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="border border-[#292D29] bg-[#141714] p-4 hover:border-[#B7F529]"
+                  >
+                    <div className="text-[10px] text-[#858B83]">GEO / AI SEARCH MANIFEST</div>
+                    <div className="mt-1 font-bold text-[#B7F529]">
+                      {seoHealth.endpoints.llmsTxtUrl} →
+                    </div>
+                  </a>
+                </div>
+
+                <div className="overflow-x-auto border border-[#292D29] bg-[#141714]">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#292D29] bg-[#111311] font-mono text-[10px] uppercase tracking-[0.2em] text-[#858B83]">
+                        <th className="px-5 py-3.5">CANONICAL ROUTE</th>
+                        <th className="px-5 py-3.5">PRIMARY TARGET KEYWORD</th>
+                        <th className="px-5 py-3.5">INTENT</th>
+                        <th className="px-5 py-3.5">TITLE CHARS</th>
+                        <th className="px-5 py-3.5">DESC CHARS</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#292D29] font-mono">
+                      {seoHealth.keywordMapping.map((row) => (
+                        <tr key={row.path} className="hover:bg-[#191D19]">
+                          <td className="px-5 py-3 font-bold text-[#B7F529]">
+                            {row.path}
+                          </td>
+                          <td className="px-5 py-3 text-[#F1F0E8]">
+                            {row.primaryKeyword}
+                          </td>
+                          <td className="px-5 py-3 text-[#858B83]">
+                            {row.intent}
+                          </td>
+                          <td className="px-5 py-3 text-[#F1F0E8]">
+                            {row.titleLength}
+                          </td>
+                          <td className="px-5 py-3 text-[#F1F0E8]">
+                            {row.descriptionLength}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+        )}
         {feedbackBanner && (
           <div className="flex items-center justify-between border border-[#B7F529]/50 bg-[#151915] px-5 py-3 font-mono text-xs text-[#B7F529]">
             <span>{feedbackBanner}</span>

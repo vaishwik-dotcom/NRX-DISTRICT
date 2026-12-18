@@ -1,22 +1,23 @@
 import type { MetadataRoute } from "next";
+import { BLOG_ARTICLES } from "@/lib/blog";
+import { SEO_ROUTE_MANIFEST, SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://nrxdistrict.com";
-  const routes = [
-    "",
-    "/experiences",
-    "/the-setup",
-    "/streamer-district",
-    "/lifestyle",
-    "/partners",
-    "/story",
-    "/access",
-  ];
+  const now = new Date();
 
-  return routes.map((route) => ({
-    url: `${baseUrl}${route}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly",
-    priority: route === "" ? 1.0 : route === "/access" ? 0.95 : 0.85,
+  const corePages: MetadataRoute.Sitemap = SEO_ROUTE_MANIFEST.map((entry) => ({
+    url: `${SITE_URL}${entry.path === "/" ? "" : entry.path}`,
+    lastModified: now,
+    changeFrequency: entry.changeFrequency,
+    priority: entry.priority,
   }));
+
+  const blogPages: MetadataRoute.Sitemap = BLOG_ARTICLES.map((article) => ({
+    url: `${SITE_URL}/blog/${article.slug}`,
+    lastModified: new Date(article.updatedAt),
+    changeFrequency: "monthly",
+    priority: 0.78,
+  }));
+
+  return [...corePages, ...blogPages];
 }

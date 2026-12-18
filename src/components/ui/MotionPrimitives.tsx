@@ -234,7 +234,7 @@ export function DiagonalReveal({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.08 });
+  const inView = useInView(ref, { once: true, amount: 0.05 });
   const prefersReducedMotion = useReducedMotion();
 
   if (prefersReducedMotion) {
@@ -244,11 +244,7 @@ export function DiagonalReveal({
   return (
     <motion.div
       ref={ref}
-      initial={{
-        opacity: 0,
-        y: 24,
-        scale: 0.985,
-      }}
+      initial={false}
       animate={
         inView
           ? {
@@ -256,10 +252,14 @@ export function DiagonalReveal({
               y: 0,
               scale: 1,
             }
-          : undefined
+          : {
+              opacity: 1,
+              y: 14,
+              scale: 0.992,
+            }
       }
       transition={{
-        duration: 0.75,
+        duration: 0.65,
         delay,
         ease: [0.16, 1, 0.3, 1],
       }}
@@ -272,6 +272,7 @@ export function DiagonalReveal({
 
 /**
  * Precision Staggered Uppercase Headline Reveal
+ * SSR-safe: renders visible text at opacity 1 in initial HTML for instant LCP and crawler indexing.
  */
 export function StaggerHeadline({
   text,
@@ -287,7 +288,7 @@ export function StaggerHeadline({
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
+  const inView = useInView(ref, { once: true, margin: "-40px" });
   const prefersReducedMotion = useReducedMotion();
   const words = text.split(" ");
 
@@ -305,11 +306,15 @@ export function StaggerHeadline({
               className="inline-block overflow-hidden align-bottom mr-[0.26em] last:mr-0"
             >
               <motion.span
-                initial={prefersReducedMotion ? false : { y: "110%", opacity: 0 }}
-                animate={inView ? { y: "0%", opacity: 1 } : undefined}
+                initial={false}
+                animate={
+                  prefersReducedMotion || Tag === "h1" || inView
+                    ? { y: "0%", opacity: 1 }
+                    : { y: "24%", opacity: 0.85 }
+                }
                 transition={{
-                  duration: 0.7,
-                  delay: delay + idx * 0.055,
+                  duration: 0.55,
+                  delay: delay + idx * 0.04,
                   ease: [0.16, 1, 0.3, 1],
                 }}
                 className={cn("inline-block", isAcid && "text-[#B7F529]")}

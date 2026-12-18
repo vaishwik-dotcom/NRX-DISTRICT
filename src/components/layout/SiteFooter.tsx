@@ -64,27 +64,27 @@ export function SiteFooter({
             <div className="mt-6 flex items-start gap-3 border border-[#292D29] bg-[#111311]/90 p-4 max-w-md">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#B7F529]" />
               <div className="text-xs uppercase tracking-[0.18em]">
-                <div className="font-bold text-[#F1F0E8]">
-                  CENTRAL PLAZA · SOMAJIGUDA
-                </div>
+                <Link href="/contact" className="font-bold text-[#F1F0E8] hover:text-[#B7F529] transition-colors">
+                  CENTRAL PLAZA · RAJ BHAVAN RD · SOMAJIGUDA
+                </Link>
                 <div className="mt-1 text-[#858B83]">
-                  HYDERABAD · TELANGANA · INDIA
+                  HYDERABAD · TELANGANA 500082 · INDIA
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Column 2: All 8 District Pages */}
+          {/* Column 2: All District Pages & Hyderabad Gaming Hubs */}
           <div className="lg:col-span-4">
             <div className="text-xs font-bold uppercase tracking-[0.28em] text-[#858B83]">
               DISTRICT DIRECTORY
             </div>
-            <ul className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <ul className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {DISTRICT_ROUTES.map((route) => (
                 <li key={route.href}>
                   <Link
                     href={route.href}
-                    className="group inline-flex items-center gap-2 py-1 text-xs font-bold uppercase tracking-[0.18em] text-[#F1F0E8]/85 transition-colors hover:text-[#B7F529]"
+                    className="group inline-flex items-center gap-2 py-0.5 text-xs font-bold uppercase tracking-[0.16em] text-[#F1F0E8]/85 transition-colors hover:text-[#B7F529]"
                   >
                     <span className="font-mono text-[10px] text-[#858B83] group-hover:text-[#B7F529]">
                       {route.index}
@@ -93,6 +93,47 @@ export function SiteFooter({
                   </Link>
                 </li>
               ))}
+            </ul>
+
+            <div className="mt-6 border-t border-[#292D29] pt-5 text-xs font-bold uppercase tracking-[0.28em] text-[#858B83]">
+              HYDERABAD GAMING HUBS
+            </div>
+            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs font-semibold uppercase tracking-[0.14em]">
+              <li>
+                <Link href="/gaming-cafe-hyderabad" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  Gaming Cafe Hyderabad
+                </Link>
+              </li>
+              <li>
+                <Link href="/gaming-cafe-somajiguda" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  Somajiguda Location
+                </Link>
+              </li>
+              <li>
+                <Link href="/pc-gaming" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  PC Gaming Arena
+                </Link>
+              </li>
+              <li>
+                <Link href="/ps5-gaming" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  PS5 Gaming Lounge
+                </Link>
+              </li>
+              <li>
+                <Link href="/racing-simulators" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  Racing Simulators
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  Esports &amp; Gaming Blog
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="text-[#858B83] hover:text-[#B7F529] transition-colors">
+                  Map &amp; Contact
+                </Link>
+              </li>
             </ul>
           </div>
 

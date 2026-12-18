@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -22,10 +22,28 @@ import {
   validateRegistrationInput,
   type GamingExperience,
 } from "@/lib/registration";
+import { trackConversionEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
-export function AccessClient() {
+function ZoneQueryPreselector({
+  onSelect,
+}: {
+  onSelect: (zone: GamingExperience) => void;
+}) {
   const searchParams = useSearchParams();
+  useEffect(() => {
+    const preselect = searchParams.get("zone");
+    if (
+      preselect &&
+      (ALLOWED_GAMING_EXPERIENCES as readonly string[]).includes(preselect)
+    ) {
+      onSelect(preselect as GamingExperience);
+    }
+  }, [searchParams, onSelect]);
+  return null;
+}
+
+export function AccessClient() {
   const inFlightRef = useRef(false);
 
   const [name, setName] = useState("");
@@ -49,15 +67,9 @@ export function AccessClient() {
     createdAt: string;
   } | null>(null);
 
-  useEffect(() => {
-    const preselect = searchParams.get("zone");
-    if (
-      preselect &&
-      (ALLOWED_GAMING_EXPERIENCES as readonly string[]).includes(preselect)
-    ) {
-      setSelectedExperiences([preselect as GamingExperience]);
-    }
-  }, [searchParams]);
+  const handlePreselectZone = useCallback((zone: GamingExperience) => {
+    setSelectedExperiences([zone]);
+  }, []);
 
   const toggleExperience = (option: GamingExperience) => {
     setErrorMsg(null);
@@ -143,6 +155,12 @@ export function AccessClient() {
       const snapshotExperiences = [...selectedExperiences];
       const snapshotHandle = socialHandle;
 
+      trackConversionEvent("founding_access_submit", {
+        registration_id: data.registrationNumber,
+        experience_count: snapshotExperiences.length,
+        primary_experience: snapshotExperiences[0] || "NRX PC District",
+      });
+
       // Clear form only AFTER successful server persistence
       setName("");
       setEmail("");
@@ -182,6 +200,9 @@ export function AccessClient() {
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-[#111311]">
+      <Suspense fallback={null}>
+        <ZoneQueryPreselector onSelect={handlePreselectZone} />
+      </Suspense>
       <div className="pointer-events-none absolute inset-0 bg-architectural-grid opacity-35" />
       <div className="pointer-events-none absolute right-0 top-1/4 h-[520px] w-[520px] rounded-full bg-[#6425E8]/18 blur-[160px]" />
 

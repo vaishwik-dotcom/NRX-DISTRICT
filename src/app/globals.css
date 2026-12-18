@@ -7,7 +7,6 @@
   --color-district: #292D29;
   --color-offwhite: #F1F0E8;
   --color-steel: #858B83;
-  --font-sans: var(--font-sora), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -26,7 +25,6 @@
 html {
   background-color: #111311;
   color: #F1F0E8;
-  font-family: var(--font-sora), sans-serif;
   scroll-behavior: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

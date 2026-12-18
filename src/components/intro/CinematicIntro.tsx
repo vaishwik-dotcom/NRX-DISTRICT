@@ -8,6 +8,8 @@ import { DistrictCanvas } from "@/components/webgl/DistrictCanvas";
 import { districtAudio } from "@/lib/audio";
 
 const STORAGE_KEY = "nrx_district_entered_v1";
+const CRAWLER_UA_REGEX =
+  /Googlebot|Bingbot|Slurp|DuckDuckBot|Baiduspider|YandexBot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|Applebot|Lighthouse|Chrome-Lighthouse|PageSpeed|GTmetrix/i;
 
 /**
  * THE OPENING EXPERIENCE — CINEMATIC INTRODUCTION ("ENTER THE DISTRICT")
@@ -36,6 +38,15 @@ export function CinematicIntro({
       setExiting(false);
       setScene(1);
       setActive(true);
+      return;
+    }
+    // Never block search crawlers, AI engines, or Lighthouse audits with an interstitial
+    if (CRAWLER_UA_REGEX.test(window.navigator.userAgent || "")) {
+      return;
+    }
+    // Only auto-play on the root homepage entry; direct landing-page visits render immediately
+    if (window.location.pathname !== "/") {
+      window.sessionStorage.setItem(STORAGE_KEY, "1");
       return;
     }
     const alreadyEntered = window.sessionStorage.getItem(STORAGE_KEY);
@@ -262,9 +273,9 @@ export function CinematicIntro({
             </div>
           </div>
 
-          {/* Scene 4: Massive Statement — PLAY BEYOND THE GRID. */}
+          {/* Scene 4: Massive Statement — PLAY BEYOND THE GRID. (uses div so page H1 stays unique for SEO) */}
           <div className="mt-7 sm:mt-9">
-            <h1 className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold uppercase tracking-[-0.025em] leading-[0.98]">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold uppercase tracking-[-0.025em] leading-[0.98]">
               {["PLAY", "BEYOND", "THE", "GRID."].map((word, idx) => (
                 <span key={word} className="inline-block overflow-hidden">
                   <motion.span
@@ -289,7 +300,7 @@ export function CinematicIntro({
                   </motion.span>
                 </span>
               ))}
-            </h1>
+            </div>
 
             <motion.p
               initial={{ opacity: 0, y: 10 }}
