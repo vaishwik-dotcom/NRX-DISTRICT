@@ -27,6 +27,7 @@ export const viewport: Viewport = {
 const baseMeta = getRouteMetadata("/");
 const gscToken = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim();
 const bingToken = process.env.NEXT_PUBLIC_BING_VERIFICATION?.trim();
+const gtmId = (process.env.NEXT_PUBLIC_GTM_ID || "GTM-N4PVVXS2").trim();
 
 export const metadata: Metadata = {
   ...baseMeta,
@@ -51,9 +52,34 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en-IN" className={`${sora.variable} dark`}>
+      <head>
+        {gtmId && (
+          <>
+            <script
+              async
+              src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+            />
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});`,
+              }}
+            />
+          </>
+        )}
+      </head>
       <body
         className={`${sora.className} bg-[#111311] text-[#F1F0E8] antialiased selection:bg-[#B7F529] selection:text-[#111311]`}
       >
+        {gtmId && (
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+            />
+          </noscript>
+        )}
         <JsonLd data={buildGlobalGraphJsonLd()} />
         <ClientShell>{children}</ClientShell>
         <AnalyticsProvider />
