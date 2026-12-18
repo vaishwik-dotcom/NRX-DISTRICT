@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect } from "react";
-import Script from "next/script";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import {
@@ -10,8 +9,6 @@ import {
 } from "@/lib/analytics";
 
 export function AnalyticsProvider() {
-  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
-
   // Delegated click listener for [data-track-event] links & buttons across Server/Client pages
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -37,26 +34,8 @@ export function AnalyticsProvider() {
 
   return (
     <>
-      {/* Vercel Web Analytics & Real-User Core Web Vitals Speed Insights */}
       <Analytics />
       <SpeedInsights />
-
-      {/* Direct Google Analytics 4 stream (optional alongside GTM container in RootLayout) */}
-      {gaId && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-            strategy="afterInteractive"
-          />
-          <Script
-            id="nrx-ga4"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}',{anonymize_ip:true});`,
-            }}
-          />
-        </>
-      )}
     </>
   );
 }

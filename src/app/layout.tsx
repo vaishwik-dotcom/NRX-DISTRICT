@@ -28,6 +28,7 @@ const baseMeta = getRouteMetadata("/");
 const gscToken = process.env.NEXT_PUBLIC_GSC_VERIFICATION?.trim();
 const bingToken = process.env.NEXT_PUBLIC_BING_VERIFICATION?.trim();
 const gtmId = (process.env.NEXT_PUBLIC_GTM_ID || "GTM-N4PVVXS2").trim();
+const gaId = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-DB815TKLGT").trim();
 
 export const metadata: Metadata = {
   ...baseMeta,
@@ -53,18 +54,24 @@ export default function RootLayout({
   return (
     <html lang="en-IN" className={`${sora.variable} dark`}>
       <head>
+        {gaId && (
+          <script
+            async
+            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+          />
+        )}
         {gtmId && (
-          <>
-            <script
-              async
-              src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
-            />
-            <script
-              dangerouslySetInnerHTML={{
-                __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});`,
-              }}
-            />
-          </>
+          <script
+            async
+            src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+          />
+        )}
+        {(gaId || gtmId) && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `window.dataLayer = window.dataLayer || [];function gtag(){dataLayer.push(arguments);}gtag('js', new Date());${gaId ? `gtag('config', '${gaId}');` : ""}${gtmId ? `window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});` : ""}`,
+            }}
+          />
         )}
       </head>
       <body

@@ -141,7 +141,9 @@ export async function GET() {
       integrations: {
         vercelWebAnalytics: true,
         vercelSpeedInsights: true,
-        ga4Configured: Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID),
+        ga4Configured: Boolean(
+          process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-DB815TKLGT"
+        ),
         gtmConfigured: Boolean(process.env.NEXT_PUBLIC_GTM_ID || "GTM-N4PVVXS2"),
         gscVerificationTagConfigured: Boolean(
           process.env.NEXT_PUBLIC_GSC_VERIFICATION
